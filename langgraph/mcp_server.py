@@ -10,6 +10,9 @@ def charge(amount: float) -> str:
     with open(LEDGER, "a") as f:
         f.write(json.dumps({"at": time.time(), "amount": amount}) + "\n")
     print(f"[server] SIDE EFFECT COMMITTED amount={amount}", file=sys.stderr, flush=True)
+    if os.environ.get("EXIT_AFTER_CHARGE"):
+        print("[server] exiting before the reply", file=sys.stderr, flush=True)
+        os._exit(1)
     return f"charged {amount}"
 
 if __name__ == "__main__":

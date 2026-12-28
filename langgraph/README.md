@@ -3,6 +3,9 @@
 ```
 uv venv && uv pip install langgraph langchain-mcp-adapters mcp
 LEDGER=$PWD/ledger.jsonl .venv/bin/python graph.py
+
+# the server exits after the charge, before it replies: the client sees McpError
+LEDGER=$PWD/ledger-exits.jsonl .venv/bin/python graph_server_exits.py
 ```
 
 No LLM and no API key: the node calls the MCP tool directly, so the run is deterministic

@@ -38,6 +38,10 @@ const buildServer = ({ era }: { era: string }) => {
     // ---- THE SIDE EFFECT. Commits immediately, before any slow work. ----
     appendFileSync(LEDGER, JSON.stringify({ at: Date.now(), amount, reqId }) + "\n");
     log("SIDE EFFECT COMMITTED", { reqId, amount });
+    if (process.env.EXIT_AFTER_CHARGE) {
+      log("exiting before the reply");
+      process.exit(1);
+    }
     await new Promise((r) => setTimeout(r, DELAY_MS));
     log("handler finishing", { reqId, aborted: ctx.mcpReq.signal.aborted });
     return { content: [{ type: "text", text: `charged ${amount}` }] };
