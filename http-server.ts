@@ -36,4 +36,4 @@ createServer(async (req, res) => {
   }
   req.on("aborted", () => log("!!! HTTP REQUEST ABORTED BY CLIENT", {}));
   await transport.handleRequest(req as any, res as any, body);
-}).listen(41199, () => log("listening", { port: 41199, delayMs: DELAY_MS }));
+}).listen(41199, "127.0.0.1", () => log("listening", { port: 41199, delayMs: DELAY_MS }));
