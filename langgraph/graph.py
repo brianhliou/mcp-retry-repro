@@ -1,8 +1,10 @@
-"""Does a REAL agent framework's own retry machinery double-fire an MCP tool?
+"""An earlier version of scenario 4. The current one is graph_server_exits.py.
+
+Does a REAL agent framework's own retry machinery double-fire an MCP tool?
 
 No LLM: the node calls the tool directly, so the result is deterministic and free.
-The failure is placed AFTER the tool call — the realistic shape, where the side effect
-commits and something later in the same node blows up.
+The failure is placed AFTER the tool call: the side effect commits, the tool returns, and
+something later in the same node blows up.
 """
 import asyncio, json, os, pathlib, sys
 from typing import TypedDict

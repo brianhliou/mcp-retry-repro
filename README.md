@@ -10,18 +10,26 @@ Four scenarios, all with a tool that declares `idempotentHint: false`:
 
 | # | Scenario | Transport | Retry issued by | Calls | Effects |
 |---|---|---|---|---|---|
-| 1 | Client timeout, then cancel | stdio | this harness | 1 | 2 |
-| 2 | Server SIGKILL, restart | stdio | this harness | 1 | 2 |
-| 3 | Client timeout, then cancel | Streamable HTTP | this harness | 1 | 2 |
-| 4 | `ConnectionError` after the tool returns | stdio | LangGraph, default policy | 1 | 3 |
+| 1 | Client timeout, then cancel | stdio | test harness | 1 | 2 |
+| 2 | Server SIGKILL, restart | stdio | test harness | 1 | 2 |
+| 3 | Client timeout, then cancel | Streamable HTTP | test harness | 1 | 2 |
+| 4 | Server exits after charging, before it replies | stdio | LangGraph, default policy | 1 | 3 |
+
+Scenarios 1 to 3 use a retry written by the harness. Scenario 4 uses LangGraph's default
+`RetryPolicy`, with no `retry_on` override. The server writes the charge and exits before it
+replies, so the client can't tell that it charged. The lost connection arrives as
+`McpError: Connection closed`. LangGraph retries any error it doesn't recognize, so the node
+runs again, and each attempt starts a new server, which charges and exits. After the third,
+the graph raises `McpError`: the caller is told the run failed, and the ledger has three
+charges.
 
 Writeup: <https://brianhliou.com/posts/mcp-retry-safety/>
 
 ## Running
 
-No API keys and no model calls. The "side effect" is a line appended to a ledger file,
-written *before* the tool sleeps, so it commits early in the call and any later failure
-leaves it in place.
+No API keys and no model calls. The "side effect" is a line appended to a ledger file. In
+scenarios 1 to 3 the tool writes it and then sleeps. In scenario 4 the server writes it and
+exits. The write comes first each time, so any later failure leaves it in place.
 
 ```bash
 npm i @modelcontextprotocol/sdk@1.30.0 zod@3 tsx@4
@@ -32,19 +40,28 @@ LEDGER=$PWD/ledger.jsonl DELAY_MS=3000 TIMEOUT_MS=1000 node --import tsx client.
 # 2: SIGKILL the server after the write commits, restart, retry
 LEDGER=$PWD/ledger2.jsonl node --import tsx client-restart.ts
 
-# 3: same as 1, over Streamable HTTP on 127.0.0.1:41199
+# 3: same as 1, over Streamable HTTP on 127.0.0.1:41199 (the sleep lets the server start)
 LEDGER=$PWD/ledger3.jsonl DELAY_MS=3000 node --import tsx http-server.ts &
+sleep 2
 LEDGER=$PWD/ledger3.jsonl TIMEOUT_MS=1000 node --import tsx http-client.ts
+kill $!
+
+# 4: the server exits after charging, LangGraph retries
+cd langgraph
+uv venv && uv pip install langgraph==1.2.11 langchain-mcp-adapters==0.3.2 mcp==1.29.1
+LEDGER=$PWD/ledger.jsonl .venv/bin/python graph_server_exits.py
+cd ..
 ```
 
-Scenario 4 is in [`langgraph/`](langgraph/) and uses LangGraph's own `RetryPolicy`
-with no `retry_on` override.
+[`langgraph/`](langgraph/) also has `graph.py`, an earlier version of scenario 4 where the
+node raises `ConnectionError` itself after the tool returns. It charges three times too.
 
 ### On SDK 2.6.0 and protocol 2026-07-28
 
 The 2.x SDK ships as separate packages (`@modelcontextprotocol/client` and
-`@modelcontextprotocol/server`). [`v2/`](v2/) has the same scenarios on them, with the
-client pinned to 2026-07-28. Effects are unchanged: 2, 2, 2 and 3.
+`@modelcontextprotocol/server`). [`v2/`](v2/) has scenarios 1 to 3 on them, with the client
+pinned to 2026-07-28, and the server that scenario 4 calls here. Effects are unchanged: 2, 2, 2
+and 3.
 
 ```bash
 cd v2 && npm install
@@ -54,13 +71,14 @@ SCENARIO=3 LEDGER=$PWD/ledger3.jsonl node --import tsx client.ts
 
 # 4: the same graph against the 2.6.0 server. langchain-mcp-adapters 0.3.2 requires
 # mcp<2, so this one negotiates 2025-11-25.
-cd ../langgraph && SERVER=v2 DELAY_MS=0 LEDGER=$PWD/ledger-v2.jsonl .venv/bin/python graph.py
+cd ../langgraph && SERVER=v2 LEDGER=$PWD/ledger-v2.jsonl .venv/bin/python graph_server_exits.py
 ```
 
 `key-probe.ts` (1.30.0) and `v2/key-probe.ts` (2.6.0) print what a `tools/call` handler
 receives when the client attaches a key. Both SDKs drop an unknown top-level field and
 deliver a private `_meta` key. On 2026-07-28 a server can also issue its own key as
-`requestState` and recognize it when the client sends it again.
+`requestState` and recognize it when the client sends it again: that retry charges once. A
+retry through plain `callTool()` starts over, gets a new value and charges twice.
 
 ## Versions
 
@@ -77,7 +95,8 @@ Pinned, because all of this moves weekly.
 
 `LATEST_PROTOCOL_VERSION` in `@modelcontextprotocol/sdk` is `2025-11-25`, so the 1.x client
 cannot negotiate the 2026-07-28 revision. These run on 2025-11-25. The scripts in `v2/`
-pin their own versions and run on 2026-07-28.
+pin their own versions and run on 2026-07-28. Every script here was last run on 2026-12-27,
+on Node 26.11.1, with the same counts.
 
 ## If you extend this
 

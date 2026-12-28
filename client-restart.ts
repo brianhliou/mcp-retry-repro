@@ -1,4 +1,5 @@
-// Scenario 2: the stdio-restart path the spec NORMATIVELY licenses.
+// Scenario 2: restart and retry over stdio, as the 2026-07-28 spec advises. This script runs
+// on 2025-11-25, which gives no advice for a server that dies mid-call.
 // "If the server process exits unexpectedly, the client SHOULD restart it. Because the
 //  protocol is stateless, any in-flight requests are simply lost and the client can retry
 //  them against the fresh process."
