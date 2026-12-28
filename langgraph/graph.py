@@ -48,7 +48,7 @@ async def main():
         return {"done": True}
 
     g = StateGraph(S)
-    g.add_node("bill", bill_node, retry_policy=RetryPolicy(max_attempts=3, initial_interval=0.05))  # default retry_on
+    g.add_node("bill", bill_node, retry_policy=RetryPolicy())  # the default policy, nothing overridden
     g.add_edge(START, "bill"); g.add_edge("bill", END)
     app = g.compile()
 

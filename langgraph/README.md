@@ -13,8 +13,8 @@ charges, and then the graph raises `McpError`.
 The script prints a result only if the fault landed: no call returned, and every failed call
 had charged.
 
-The node uses the default `RetryPolicy` with no `retry_on` override. The one setting changed is
-`initial_interval`, to shorten the wait between attempts. The default rule, in
+The node uses `RetryPolicy()` with nothing overridden: three attempts, and the default rule for
+which errors to retry. That rule, in
 `langgraph/_internal/_retry.py`, returns `False` for a list of ordinary Python errors
 (`ValueError`, `TypeError`, `RuntimeError` and others) and for `httpx` errors below 500.
 Everything else gets `True`, and `McpError` isn't on the list.
