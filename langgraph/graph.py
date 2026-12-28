@@ -18,9 +18,14 @@ class S(TypedDict):
     done: bool
 
 async def main():
+    # SERVER=v2 points the same graph at the TypeScript SDK 2.x server in ../v2.
+    if os.environ.get("SERVER") == "v2":
+        server = {"command": "node", "args": ["--import", "tsx", "server.ts"],
+                  "cwd": str(pathlib.Path(__file__).resolve().parent.parent / "v2")}
+    else:
+        server = {"command": sys.executable, "args": ["mcp_server.py"]}
     client = MultiServerMCPClient({
-        "billing": {"command": sys.executable, "args": ["mcp_server.py"],
-                    "transport": "stdio", "env": {**os.environ, "LEDGER": LEDGER}}
+        "billing": {**server, "transport": "stdio", "env": {**os.environ, "LEDGER": LEDGER}}
     })
     tools = await client.get_tools()
     charge = next(t for t in tools if t.name == "charge")

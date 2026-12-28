@@ -3,8 +3,8 @@
 Reproductions of duplicate tool execution over the Model Context Protocol.
 
 A tool call that fails on the client can still have completed on the server. If the
-caller retries, the tool runs twice. MCP reserves no field for a deduplication key, so
-nothing in the protocol lets a server recognize the second call as a repeat of the first.
+caller retries, the tool runs twice. MCP reserves no field for a client's deduplication key, so
+a server has no standard way to recognize the second call as a repeat of the first.
 
 Four scenarios, all with a tool that declares `idempotentHint: false`:
 
@@ -40,6 +40,28 @@ LEDGER=$PWD/ledger3.jsonl TIMEOUT_MS=1000 node --import tsx http-client.ts
 Scenario 4 is in [`langgraph/`](langgraph/) and uses LangGraph's own `RetryPolicy`
 with no `retry_on` override.
 
+### On SDK 2.6.0 and protocol 2026-07-28
+
+The 2.x SDK ships as separate packages (`@modelcontextprotocol/client` and
+`@modelcontextprotocol/server`). [`v2/`](v2/) has the same scenarios on them, with the
+client pinned to 2026-07-28. Effects are unchanged: 2, 2, 2 and 3.
+
+```bash
+cd v2 && npm install
+SCENARIO=1 LEDGER=$PWD/ledger1.jsonl node --import tsx client.ts
+SCENARIO=2 LEDGER=$PWD/ledger2.jsonl node --import tsx client.ts
+SCENARIO=3 LEDGER=$PWD/ledger3.jsonl node --import tsx client.ts
+
+# 4: the same graph against the 2.6.0 server. langchain-mcp-adapters 0.3.2 requires
+# mcp<2, so this one negotiates 2025-11-25.
+cd ../langgraph && SERVER=v2 DELAY_MS=0 LEDGER=$PWD/ledger-v2.jsonl .venv/bin/python graph.py
+```
+
+`key-probe.ts` (1.30.0) and `v2/key-probe.ts` (2.6.0) print what a `tools/call` handler
+receives when the client attaches a key. Both SDKs drop an unknown top-level field and
+deliver a private `_meta` key. On 2026-07-28 a server can also issue its own key as
+`requestState` and recognize it when the client sends it again.
+
 ## Versions
 
 Pinned, because all of this moves weekly.
@@ -53,8 +75,9 @@ Pinned, because all of this moves weekly.
 | Negotiated protocol version | 2025-11-25 |
 | Node | 26.7.0 |
 
-The TypeScript SDK's `LATEST_PROTOCOL_VERSION` is `2025-11-25`, so the reference client
-cannot negotiate the 2026-07-28 revision. These run on 2025-11-25.
+`LATEST_PROTOCOL_VERSION` in `@modelcontextprotocol/sdk` is `2025-11-25`, so the 1.x client
+cannot negotiate the 2026-07-28 revision. These run on 2025-11-25. The scripts in `v2/`
+pin their own versions and run on 2026-07-28.
 
 ## If you extend this
 
