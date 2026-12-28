@@ -2,7 +2,7 @@ import json, os, sys, time
 from mcp.server.fastmcp import FastMCP
 
 LEDGER = os.environ["LEDGER"]
-mcp = FastMCP("charge-server")
+mcp = FastMCP("charge-server", log_level="WARNING")
 
 @mcp.tool(annotations={"idempotentHint": False, "destructiveHint": True})
 def charge(amount: float) -> str:

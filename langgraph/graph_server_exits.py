@@ -10,6 +10,9 @@ from langgraph.graph import StateGraph, START, END
 from langgraph.types import RetryPolicy
 from langchain_mcp_adapters.client import MultiServerMCPClient
 
+# Line-buffered, so these lines and the server's stderr interleave as they happen.
+sys.stdout.reconfigure(line_buffering=True)
+
 LEDGER = os.environ["LEDGER"]
 pathlib.Path(LEDGER).write_text("")
 errors: list[Exception] = []
@@ -38,8 +41,7 @@ async def main():
             await charge.ainvoke({"amount": 100})
         except Exception as exc:
             errors.append(exc)
-            print(f"[client] node attempt {attempt} FAILED {type(exc).__name__}: {exc} "
-                  f"(ConnectionError: {isinstance(exc, ConnectionError)})")
+            print(f"[client] node attempt {attempt} FAILED {type(exc).__name__}: {exc}")
             raise
         returned += 1
         return {"done": True}

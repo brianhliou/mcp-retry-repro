@@ -40,8 +40,8 @@ async def main():
         # Anything after the side effect that can fail: a receipt write, a second
         # tool call, a parse, a rate limit. LangGraph retries the NODE, not the step.
         if attempts < 3:
-            # The MCP connection drops after the charge committed. This is the class of
-            # error LangGraph's DEFAULT retry predicate retries — no override needed.
+            # Raised by hand. LangGraph's DEFAULT retry predicate retries it, no override
+            # needed. A dropped MCP connection raises McpError: see graph_server_exits.py.
             raise ConnectionError("MCP transport closed after the charge committed")
         return {"done": True}
 
