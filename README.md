@@ -32,7 +32,7 @@ scenarios 1 to 3 the tool writes it and then sleeps. In scenario 4 the server wr
 exits. The write comes first each time, so any later failure leaves it in place.
 
 ```bash
-npm i @modelcontextprotocol/sdk@1.30.0 zod@3 tsx@4
+npm i @modelcontextprotocol/sdk@1.30.0 zod@4 tsx@4
 
 # 1: client times out at 1s against a 3s tool, then retries
 LEDGER=$PWD/ledger.jsonl DELAY_MS=3000 TIMEOUT_MS=1000 node --import tsx client.ts
