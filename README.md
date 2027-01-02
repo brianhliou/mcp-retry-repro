@@ -32,7 +32,7 @@ scenarios 1 to 3 the tool writes it and then sleeps. In scenario 4 the server wr
 exits. The write comes first each time, so any later failure leaves it in place.
 
 ```bash
-npm i @modelcontextprotocol/sdk@1.30.0 zod@4 tsx@4
+npm i @modelcontextprotocol/sdk@1.32.0 zod@4 tsx@4
 
 # 1: client times out at 1s against a 3s tool, then retries
 LEDGER=$PWD/ledger.jsonl DELAY_MS=3000 TIMEOUT_MS=1000 node --import tsx client.ts
@@ -74,7 +74,7 @@ SCENARIO=3 LEDGER=$PWD/ledger3.jsonl node --import tsx client.ts
 cd ../langgraph && SERVER=v2 LEDGER=$PWD/ledger-v2.jsonl .venv/bin/python graph_server_exits.py
 ```
 
-`key-probe.ts` (1.30.0) and `v2/key-probe.ts` (2.6.0) print what a `tools/call` handler
+`key-probe.ts` (1.32.0) and `v2/key-probe.ts` (2.6.0) print what a `tools/call` handler
 receives when the client attaches a key. Both SDKs drop an unknown top-level field and
 deliver a private `_meta` key. On 2026-07-28 a server can also issue its own key as
 `requestState` and recognize it when the client sends it again: that retry charges once. A
@@ -86,7 +86,7 @@ Pinned, because all of this moves weekly.
 
 | Component | Version |
 |---|---|
-| `@modelcontextprotocol/sdk` | 1.30.0 |
+| `@modelcontextprotocol/sdk` | 1.32.0 |
 | `mcp` (Python) | 1.29.1 |
 | `langgraph` | 1.2.11 |
 | `langchain-mcp-adapters` | 0.3.2 |
@@ -96,7 +96,8 @@ Pinned, because all of this moves weekly.
 `LATEST_PROTOCOL_VERSION` in `@modelcontextprotocol/sdk` is `2025-11-25`, so the 1.x client
 cannot negotiate the 2026-07-28 revision. These run on 2025-11-25. The scripts in `v2/`
 pin their own versions and run on 2026-07-28. Every script here was last run on 2026-12-27,
-on Node 26.11.1, with the same counts.
+on Node 26.11.1, with the same counts. Scenarios 1 to 3 and `key-probe.ts` were run again on
+2027-01-01 on SDK 1.32.0, with the same results as on 1.30.0.
 
 ## If you extend this
 
