@@ -31,7 +31,7 @@ try {
 }
 
 // The agent layer sees a failure and retries. Nothing tells it the first one committed.
-log("retrying (this is what every agent framework does)");
+log("retrying");
 try {
   const r = await client.callTool({ name: "charge", arguments: { amount: 100 } }, undefined, { timeout: 30000 });
   log("attempt 2 SUCCEEDED", r.content);
